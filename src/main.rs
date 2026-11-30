@@ -207,10 +207,10 @@ fn main() -> Result<()> {
 
 fn resolve_passphrase(cli: &Cli) -> Result<Zeroizing<String>> {
     if let Some(ref key_file) = cli.passphrase_file {
-        let raw = Zeroizing::new(
-            std::fs::read_to_string(key_file)
-                .with_context(|| format!("failed to read passphrase file {}", key_file.display()))?,
-        );
+        let raw =
+            Zeroizing::new(std::fs::read_to_string(key_file).with_context(|| {
+                format!("failed to read passphrase file {}", key_file.display())
+            })?);
         let trimmed = Zeroizing::new(raw.trim().to_string());
         if trimmed.is_empty() {
             return Err(anyhow!(

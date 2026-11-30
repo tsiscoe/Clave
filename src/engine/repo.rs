@@ -163,7 +163,10 @@ pub fn weave_directory_in_place(
                 .suffix(".loom_tmp")
                 .tempfile_in(parent_dir)
                 .with_context(|| {
-                    format!("failed to create atomic temp file in {}", parent_dir.display())
+                    format!(
+                        "failed to create atomic temp file in {}",
+                        parent_dir.display()
+                    )
                 })?;
             if let Ok(orig_meta) = std::fs::metadata(&canonical_file) {
                 let _ = tmp.as_file().set_permissions(orig_meta.permissions());

@@ -5,8 +5,8 @@ pub mod patterns;
 
 use aho_corasick::{AhoCorasick, AhoCorasickBuilder, MatchKind};
 use patterns::{
-    EntityCategory, compiled_patterns, should_scrub_email, should_scrub_ipv4,
-    should_scrub_phone, should_scrub_user_path, should_scrub_uuid,
+    EntityCategory, compiled_patterns, should_scrub_email, should_scrub_ipv4, should_scrub_phone,
+    should_scrub_user_path, should_scrub_uuid,
 };
 
 /// A non-overlapping sensitive span detected in an input text buffer.

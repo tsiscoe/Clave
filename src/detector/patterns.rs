@@ -188,7 +188,11 @@ pub fn should_scrub_user_path(path_match: &str) -> bool {
 pub fn should_scrub_phone(phone_match: &str) -> bool {
     let s = phone_match.trim();
     // Exclude +1-555 placeholder numbers or repetitive digits (Colmena hygiene allow rule)
-    if s.starts_with("+1555") || s.starts_with("+1-555") || s.starts_with("+1 555") || s.starts_with("+1.555") {
+    if s.starts_with("+1555")
+        || s.starts_with("+1-555")
+        || s.starts_with("+1 555")
+        || s.starts_with("+1.555")
+    {
         return false;
     }
     if s.starts_with("+0") || s.contains("0000000") || s.contains("1234567") {
