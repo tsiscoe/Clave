@@ -17,11 +17,11 @@ pub mod fpe;
 use anyhow::{Context, Result, anyhow};
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{
-    Key, XChaCha20Poly1305, XNonce,
+    XChaCha20Poly1305, XNonce,
     aead::{Aead, KeyInit, Payload},
 };
 use hkdf::Hkdf;
-use rand::{RngCore, rngs::OsRng};
+use rand::{Rng, TryRng, rngs::SysRng};
 use sha2::Sha256;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -65,7 +65,7 @@ impl MasterSeed {
     /// Generate a random 32-byte `MasterSeed` from the OS CSPRNG.
     pub fn generate_random() -> Self {
         let mut bytes = [0u8; 32];
-        OsRng.fill_bytes(&mut bytes);
+        rand::rng().fill_bytes(&mut bytes);
         Self(bytes)
     }
 
@@ -132,7 +132,7 @@ impl MasterSeed {
 /// Generate a fresh 128-bit cryptographic salt from the OS CSPRNG.
 pub fn generate_salt() -> [u8; SALT_LEN] {
     let mut salt = [0u8; SALT_LEN];
-    OsRng.fill_bytes(&mut salt);
+    rand::rng().fill_bytes(&mut salt);
     salt
 }
 
@@ -176,14 +176,16 @@ pub fn constant_time_eq_32(a: &[u8; 32], b: &[u8; 32]) -> bool {
 /// Encrypt a UTF-8 string using XChaCha20-Poly1305 with a 192-bit random nonce and contextual AAD.
 /// Returns `nonce (24 bytes) || ciphertext || poly1305_tag (16 bytes)`.
 pub fn aead_encrypt(key_bytes: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Result<Vec<u8>> {
-    let cipher = XChaCha20Poly1305::new(Key::from_slice(key_bytes));
+    let cipher = XChaCha20Poly1305::new(key_bytes.into());
     let mut nonce_bytes = [0u8; XNONCE_LEN];
-    OsRng.fill_bytes(&mut nonce_bytes);
-    let nonce = XNonce::from_slice(&nonce_bytes);
+    SysRng
+        .try_fill_bytes(&mut nonce_bytes)
+        .map_err(|e| anyhow!("OS CSPRNG failure: {e}"))?;
+    let nonce = XNonce::from(nonce_bytes);
 
     let ciphertext = cipher
         .encrypt(
-            nonce,
+            &nonce,
             Payload {
                 msg: plaintext,
                 aad,
@@ -207,12 +209,17 @@ pub fn aead_decrypt(key_bytes: &[u8; 32], blob: &[u8], aad: &[u8]) -> Result<Zer
         ));
     }
     let (nonce_bytes, ciphertext) = blob.split_at(XNONCE_LEN);
-    let cipher = XChaCha20Poly1305::new(Key::from_slice(key_bytes));
-    let nonce = XNonce::from_slice(nonce_bytes);
+    let cipher = XChaCha20Poly1305::new(key_bytes.into());
+    let nonce = XNonce::try_from(nonce_bytes).map_err(|_| {
+        anyhow!(
+            "invalid XNonce length ({} bytes, expected {XNONCE_LEN})",
+            nonce_bytes.len()
+        )
+    })?;
 
     let plaintext = cipher
         .decrypt(
-            nonce,
+            &nonce,
             Payload {
                 msg: ciphertext,
                 aad,
