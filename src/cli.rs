@@ -19,7 +19,7 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub passphrase_file: Option<PathBuf>,
 
-    /// Store or load the master passphrase from the OS native keyring (`windows-native`, `apple-native`, `linux-native`).
+    /// Store or load the master passphrase from Windows Credential Manager (`windows-native`).
     #[arg(long, global = true, default_value_t = false)]
     pub keyring: bool,
 

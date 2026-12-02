@@ -76,25 +76,11 @@ fn main() -> Result<()> {
             if restore {
                 let outcome = engine.unweave_text(&current)?;
                 let restored = Zeroizing::new(outcome.restored_text);
-                #[cfg(windows)]
                 {
                     use arboard::SetExtWindows;
                     cb.set()
                         .exclude_from_monitoring()
                         .text(restored.as_str())
-                        .context("failed to write restored text to clipboard")?;
-                }
-                #[cfg(target_os = "macos")]
-                {
-                    use arboard::SetExtApple;
-                    cb.set()
-                        .exclude_from_history()
-                        .text(restored.as_str())
-                        .context("failed to write restored text to clipboard")?;
-                }
-                #[cfg(not(any(windows, target_os = "macos")))]
-                {
-                    cb.set_text(restored.as_str())
                         .context("failed to write restored text to clipboard")?;
                 }
                 eprintln!(

@@ -47,9 +47,9 @@ ignore = "0.4"
 ratatui = "0.30"
 crossterm = "0.29"
 
-# Clipboard & OS Keyring (Pure-Rust Linux keyutils)
+# Clipboard & Windows Credential Manager
 arboard = "3.4"
-keyring = { version = "3.6", features = ["windows-native", "apple-native", "linux-native"] }
+keyring = { version = "3.6", features = ["windows-native"] }
 
 # Utilities
 uuid = { version = "1.11", features = ["v4", "serde"] }
